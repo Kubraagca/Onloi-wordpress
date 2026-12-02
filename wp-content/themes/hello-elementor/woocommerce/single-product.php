@@ -39,8 +39,13 @@ get_header( 'shop' ); ?>
                                         $full_image = wp_get_attachment_image_src($attachment_id, 'full');
                                         if ($thumbnail && $full_image) {
                                             $active_class = $index === 0 ? ' active' : '';
+                                            $thumbnail_webp = function_exists('onloi_webp_upload_url') ? onloi_webp_upload_url($thumbnail[0]) : false;
                                             echo '<div class="thumbnail-item' . $active_class . '" data-full="' . esc_url($full_image[0]) . '">';
-                                            echo '<img src="' . esc_url($thumbnail[0]) . '" alt="' . get_the_title() . '">';
+                                            if ($thumbnail_webp) {
+                                                echo '<picture><source type="image/webp" srcset="' . esc_url($thumbnail_webp) . '"><img src="' . esc_url($thumbnail[0]) . '" alt="' . get_the_title() . '"></picture>';
+                                            } else {
+                                                echo '<img src="' . esc_url($thumbnail[0]) . '" alt="' . get_the_title() . '">';
+                                            }
                                             echo '</div>';
                                         }
                                     }
@@ -50,8 +55,13 @@ get_header( 'shop' ); ?>
                                 // Ana görsel (sağ taraf)
                                 $main_image = wp_get_attachment_image_src($attachment_ids[0], 'full');
                                 if ($main_image) {
+                                    $main_image_webp = function_exists('onloi_webp_upload_url') ? onloi_webp_upload_url($main_image[0]) : false;
                                     echo '<div class="main-product-image">';
-                                    echo '<img src="' . esc_url($main_image[0]) . '" alt="' . get_the_title() . '" class="lightbox-trigger" data-lightbox="product-gallery" data-title="' . get_the_title() . '">';
+                                    if ($main_image_webp) {
+                                        echo '<picture><source type="image/webp" srcset="' . esc_url($main_image_webp) . '"><img src="' . esc_url($main_image[0]) . '" alt="' . get_the_title() . '" class="lightbox-trigger" data-lightbox="product-gallery" data-title="' . get_the_title() . '"></picture>';
+                                    } else {
+                                        echo '<img src="' . esc_url($main_image[0]) . '" alt="' . get_the_title() . '" class="lightbox-trigger" data-lightbox="product-gallery" data-title="' . get_the_title() . '">';
+                                    }
                                     echo '</div>';
                                 }
                                 

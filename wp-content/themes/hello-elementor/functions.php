@@ -2504,6 +2504,105 @@ function onloi_lazyload_manual_content_images( $content ) {
 }
 add_filter( 'the_content', 'onloi_lazyload_manual_content_images', 25 );
 
+// Uretilmis WebP dosyasi varsa modern tarayicilara onu sun; orijinal img
+// etiketi fallback olarak korunur. Boylece eski tarayicilar etkilenmez.
+function onloi_webp_upload_url( $url ) {
+    if ( ! is_string( $url ) || false === stripos( $url, '/wp-content/uploads/' ) ) {
+        return false;
+    }
+
+    $parsed = wp_parse_url( html_entity_decode( $url ) );
+    $path   = isset( $parsed['path'] ) ? $parsed['path'] : '';
+    $marker = '/wp-content/uploads/';
+    $offset = strpos( $path, $marker );
+
+    if ( false === $offset || ! preg_match( '/\.(jpe?g|png|gif)$/i', $path ) ) {
+        return false;
+    }
+
+    static $upload_dir;
+    if ( null === $upload_dir ) {
+        $upload_dir = wp_get_upload_dir();
+    }
+
+    $relative = ltrim( substr( $path, $offset + strlen( $marker ) ), '/' );
+    $webp_relative = preg_replace( '/\.(jpe?g|png|gif)$/i', '.webp', $relative );
+    $webp_file     = trailingslashit( $upload_dir['basedir'] ) . $webp_relative;
+
+    if ( ! is_string( $webp_relative ) || ! file_exists( $webp_file ) ) {
+        return false;
+    }
+
+    return trailingslashit( $upload_dir['baseurl'] ) . str_replace( '\\', '/', $webp_relative );
+}
+
+function onloi_webp_srcset( $srcset ) {
+    $converted = array();
+
+    foreach ( preg_split( '/\s*,\s*/', (string) $srcset ) as $candidate ) {
+        $parts = preg_split( '/\s+/', trim( $candidate ), 2 );
+        if ( empty( $parts[0] ) ) {
+            continue;
+        }
+
+        $webp_url = onloi_webp_upload_url( $parts[0] );
+        if ( ! $webp_url ) {
+            continue;
+        }
+
+        $converted[] = $webp_url . ( isset( $parts[1] ) ? ' ' . $parts[1] : '' );
+    }
+
+    return implode( ', ', $converted );
+}
+
+function onloi_add_picture_webp_sources( $content ) {
+    if ( false === stripos( $content, '<img' ) || false === stripos( $content, '/wp-content/uploads/' ) ) {
+        return $content;
+    }
+
+    return preg_replace_callback(
+        '#<img\b[^>]*>#i',
+        static function ( $matches ) {
+            $img = $matches[0];
+
+            if ( preg_match( '#\bdata-onloi-webp\b#i', $img ) || ! preg_match( '#\bsrc\s*=\s*(["\'])(.*?)\1#i', $img, $src_match ) ) {
+                return $img;
+            }
+
+            $webp_src = onloi_webp_upload_url( $src_match[2] );
+            $webp_set = '';
+            if ( preg_match( '#\bsrcset\s*=\s*(["\'])(.*?)\1#i', $img, $srcset_match ) ) {
+                $webp_set = onloi_webp_srcset( $srcset_match[2] );
+            }
+
+            if ( ! $webp_src && '' === $webp_set ) {
+                return $img;
+            }
+
+            $source_srcset = $webp_set ? $webp_set : $webp_src;
+            $sizes = '';
+            if ( preg_match( '#\bsizes\s*=\s*(["\'])(.*?)\1#i', $img, $sizes_match ) ) {
+                $sizes = ' sizes="' . esc_attr( $sizes_match[2] ) . '"';
+            }
+
+            $img = preg_replace( '#<img\b#i', '<img data-onloi-webp="1"', $img, 1 );
+            return '<picture data-onloi-webp="1"><source type="image/webp" srcset="' . esc_attr( $source_srcset ) . '"' . $sizes . '>' . $img . '</picture>';
+        },
+        $content
+    );
+}
+add_filter( 'the_content', 'onloi_add_picture_webp_sources', 9998 );
+
+function onloi_start_frontend_webp_output_buffer() {
+    if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ! function_exists( 'onloi_add_picture_webp_sources' ) ) {
+        return;
+    }
+
+    ob_start( 'onloi_add_picture_webp_sources' );
+}
+add_action( 'template_redirect', 'onloi_start_frontend_webp_output_buffer', 1000 );
+
 // Elementor already provides the Font Awesome 5 icons used on the homepage.
 // Remove duplicate CDN stylesheets embedded in HTML widgets on that page.
 function onloi_remove_duplicate_home_font_awesome( $content ) {
