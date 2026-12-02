@@ -2594,12 +2594,36 @@ function onloi_add_picture_webp_sources( $content ) {
 }
 add_filter( 'the_content', 'onloi_add_picture_webp_sources', 9998 );
 
+function onloi_rewrite_legacy_media_urls( $html ) {
+    if ( ! is_string( $html ) || '' === $html || empty( $_SERVER['HTTP_HOST'] ) ) {
+        return $html;
+    }
+
+    $scheme = ( ! empty( $_SERVER['HTTPS'] ) && 'off' !== $_SERVER['HTTPS'] ) ? 'https' : 'http';
+    $base   = $scheme . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) );
+    $prefix = '/wp-content/uploads/';
+
+    return str_replace(
+        array(
+            'http://localhost:10004' . $prefix,
+            'https://onloi.medicomyazilim.com' . $prefix,
+            'http://onloi.medicomyazilim.com' . $prefix,
+        ),
+        array( $base . $prefix, $base . $prefix, $base . $prefix ),
+        $html
+    );
+}
+
+function onloi_frontend_media_output_filter( $html ) {
+    return onloi_add_picture_webp_sources( onloi_rewrite_legacy_media_urls( $html ) );
+}
+
 function onloi_start_frontend_webp_output_buffer() {
     if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ! function_exists( 'onloi_add_picture_webp_sources' ) ) {
         return;
     }
 
-    ob_start( 'onloi_add_picture_webp_sources' );
+    ob_start( 'onloi_frontend_media_output_filter' );
 }
 add_action( 'template_redirect', 'onloi_start_frontend_webp_output_buffer', 1000 );
 
