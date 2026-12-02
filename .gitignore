@@ -1,0 +1,25 @@
+# Local credentials and database exports
+/wp-config.php
+/onloi-db-*.sql
+/local-xdebuginfo.php
+/.maintenance*
+
+# Local/editor history and generated runtime data
+/.history/
+/wp-content/ai1wm-backups/
+/wp-content/plugins/all-in-one-wp-migration/storage/
+/wp-content/uploads/
+/wp-content/cache/
+/wp-content/litespeed/
+/wp-content/upgrade/
+/wp-content/upgrade-temp-backup/
+/wp-content/wflogs/
+/wp-content/wmufs-temp/
+
+# Workspace-only helper files
+/.tools/
+
+# Local server/plugin runtime artifacts
+/wp-content/.litespeed_conf.dat
+/wp-content/object-cache.php.bak-litespeed
+/wp-content/rsssl-managed-htaccess.lock

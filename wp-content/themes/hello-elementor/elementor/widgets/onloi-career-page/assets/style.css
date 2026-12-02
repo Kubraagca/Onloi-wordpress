@@ -1,0 +1,478 @@
+/* =========================================================
+   ElektroEnt Career Page Widget (ElektroEnt Blue Theme)
+   - Görseldeki mavi tonlara yaklaştırılmış palet
+   - Yeşil CTA/numara rengi korunup biraz kurumsallaştırıldı
+   ========================================================= */
+
+.ocp-wrap{
+  /* ElektroEnt paleti (görseldeki header/hero mavileri) */
+  --ee-blue-950:#1f2f57;  /* en koyu */
+  --ee-blue-900:#243b77;  /* koyu */
+  --ee-blue-850:#2b4586;  /* koyu-orta */
+  --ee-blue-800:#2f4e95;  /* orta */
+  --ee-blue-700:#3a62b3;  /* açık-orta */
+  --ee-blue-100:#eef3ff;  /* açık zemin */
+  --ee-border:#dfe7ff;    /* border */
+  --ee-text:#0f172a;
+  --ee-muted:#475569;
+  --ee-white:#ffffff;
+
+  /* ElektroEnt yeşil (buton/numara) */
+  --ee-green-600:#1f8f2f;
+  --ee-green-500:#22a23a;
+
+  --radius-xl:22px;
+  --radius-lg:16px;
+  --radius-md:12px;
+
+  font-family: inherit;
+  color: var(--ee-text);
+}
+
+/* Layout spacing */
+.ocp-wrap .ocp-section{
+  max-width: 980px;
+  margin: 0 auto 22px auto;
+  padding: 0 16px;
+}
+.ocp-wrap .ocp-hero{
+  max-width: 980px;
+  margin: 0 auto 22px auto;
+  padding: 0 16px;
+}
+
+/* HERO */
+.ocp-hero{ position: relative; }
+
+.ocp-hero__grid{
+  display: grid;
+  grid-template-columns: 1.3fr .9fr;
+  gap: 22px;
+
+  /* ElektroEnt hero gradient */
+  background: linear-gradient(135deg, var(--ee-blue-700) 0%, var(--ee-blue-900) 55%, var(--ee-blue-950) 100%);
+
+  border-radius: var(--radius-xl);
+  padding: 30px;
+  overflow: hidden;
+
+  /* daha “soft” kurumsal gölge */
+  box-shadow: 0 18px 40px rgba(36,59,119,.18);
+}
+
+.ocp-hero__left{
+  color: var(--ee-white);
+  min-width: 0;
+}
+
+.ocp-badge{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+
+  /* ElektroEnt cam efekti */
+  background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.22);
+  color: rgba(255,255,255,.92);
+
+  margin-bottom: 10px;
+}
+
+.ocp-title{
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 0 0 8px 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ocp-desc{
+  margin: 0 0 18px 0;
+  color: rgba(255,255,255,.88);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 560px;
+}
+
+.ocp-hero__btns{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ocp-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none !important;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease, color .12s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* Primary: beyaz zemin + elektroent mavi yazı (görseldeki gibi) */
+.ocp-btn--primary{
+  background: var(--ee-white);
+  color: var(--ee-blue-900);
+  box-shadow: 0 10px 18px rgba(0,0,0,.10);
+}
+.ocp-btn--primary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 14px 24px rgba(0,0,0,.14);
+}
+
+/* Ghost: transparan + beyaz border */
+.ocp-btn--ghost{
+  background: transparent;
+  color: var(--ee-white);
+  border: 1px solid rgba(255,255,255,.50);
+}
+.ocp-btn--ghost:hover{
+  background: rgba(255,255,255,.12);
+  transform: translateY(-1px);
+}
+
+/* Stats (hero altındaki küçük kutular) */
+.ocp-stats{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.ocp-stat{
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.ocp-stat__big{
+  color: rgba(255,255,255,.98);
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.ocp-stat__small{
+  color: rgba(255,255,255,.82);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Hero image */
+.ocp-hero__right{ min-width: 0; }
+.ocp-hero__img{
+  width: 100%;
+  height: 100%;
+
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: var(--radius-lg);
+
+  overflow: hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height: 210px;
+
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.ocp-hero__img img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display:block;
+}
+.ocp-hero__img--placeholder{
+  color: rgba(255,255,255,.86);
+  font-weight: 700;
+}
+
+/* Section headers */
+.ocp-head{ margin-bottom: 12px; }
+.ocp-head h3{
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.ocp-sub{
+  margin: 6px 0 0 0;
+  color: var(--ee-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.ocp-head__title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+/* Tag: ElektroEnt yeşil */
+.ocp-tag{
+  display:inline-flex;
+  align-items:center;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  background: rgba(34,162,58,.14);
+  color: var(--ee-green-600);
+  border: 1px solid rgba(34,162,58,.20);
+}
+
+/* WHY cards */
+.ocp-cards{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+}
+.ocp-card{
+  background: var(--ee-white);
+  border: 1px solid var(--ee-border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: 0 10px 22px rgba(36,59,119,.06);
+}
+.ocp-card__icon{
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+
+  /* ElektroEnt açık mavi kutu */
+  background: var(--ee-blue-100);
+  border: 1px solid #e2e9ff;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: var(--ee-blue-900);
+}
+.ocp-card__title{
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+.ocp-card__desc{
+  color: var(--ee-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* PROCESS steps */
+.ocp-steps{
+  display:grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 12px;
+}
+.ocp-step{
+  background: var(--ee-white);
+  border: 1px dashed #cfdcff; /* elektroent dash */
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: 0 10px 22px rgba(36,59,119,.05);
+  position: relative;
+}
+.ocp-step__num{
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+
+  /* ElektroEnt yeşil */
+  background: var(--ee-green-500);
+  color: #ffffff;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight: 900;
+  font-size: 13px;
+  margin-bottom: 10px;
+
+  box-shadow: 0 8px 16px rgba(34,162,58,.18);
+}
+.ocp-step__title{
+  font-weight: 900;
+  margin-bottom: 5px;
+}
+.ocp-step__desc{
+  color: var(--ee-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* OPEN POSITIONS */
+.ocp-pos{
+  display:flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ocp-pos__item{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 12px;
+
+  background: var(--ee-white);
+  border: 1px solid var(--ee-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+
+  box-shadow: 0 10px 22px rgba(36,59,119,.05);
+  text-decoration: none !important;
+  color: var(--ee-text);
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.ocp-pos__item:hover{
+  transform: translateY(-1px);
+  border-color: rgba(47,78,149,.35);
+  box-shadow: 0 14px 26px rgba(36,59,119,.08);
+}
+.ocp-pos__title{
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+.ocp-pos__meta{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ee-muted);
+  font-size: 12px;
+}
+.ocp-pos__meta i{
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+
+  /* elektroent dot */
+  background: rgba(47,78,149,.35);
+
+  display:inline-block;
+  transform: translateY(6px);
+}
+
+/* Sağdaki "Başvur" buton görünümü (görseldeki gibi mavi) */
+.ocp-pos__right{
+  background: var(--ee-blue-800);
+  color: var(--ee-white);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 10px 18px rgba(47,78,149,.18);
+}
+.ocp-pos__item:hover .ocp-pos__right{
+  background: var(--ee-blue-900);
+}
+
+/* FAQ accordion */
+.ocp-faq{
+  background: var(--ee-white);
+  border: 1px solid var(--ee-border);
+  border-radius: var(--radius-xl);
+  padding: 10px;
+  box-shadow: 0 10px 22px rgba(36,59,119,.05);
+}
+.ocp-faq__item + .ocp-faq__item{
+  border-top: 1px solid #edf2ff;
+}
+.ocp-faq__q{
+  width: 100%;
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  padding: 14px 10px;
+  cursor: pointer;
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--ee-text);
+}
+.ocp-faq__icon{
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+
+  background: var(--ee-blue-100);
+  border: 1px solid #e2e9ff;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-style: normal;
+  color: var(--ee-blue-900);
+}
+.ocp-faq__a{
+  padding: 0 10px 14px 10px;
+}
+.ocp-faq__aIn{
+  color: var(--ee-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* CTA bottom bar */
+.ocp-cta{
+  max-width: 980px;
+  margin: 0 auto 10px auto;
+  padding: 0 16px;
+  display:flex;
+}
+.ocp-cta > div{ flex:1; }
+
+.ocp-cta{
+  /* ElektroEnt CTA gradient */
+  background: linear-gradient(135deg, var(--ee-blue-800) 0%, var(--ee-blue-900) 60%, var(--ee-blue-950) 100%);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 18px 40px rgba(36,59,119,.18);
+  gap: 16px;
+}
+.ocp-cta__title{
+  color: var(--ee-white);
+  font-weight: 900;
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.ocp-cta__desc{
+  color: rgba(255,255,255,.86);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ocp-btn--cta{
+  background: var(--ee-green-600);
+  color: #ffffff;
+  height: 44px;
+  padding: 0 18px;
+  box-shadow: 0 10px 18px rgba(31,143,47,.20);
+}
+.ocp-btn--cta:hover{
+  transform: translateY(-1px);
+  background: var(--ee-green-500);
+  box-shadow: 0 14px 24px rgba(31,143,47,.26);
+}
+
+/* Responsive */
+@media (max-width: 900px){
+  .ocp-hero__grid{ grid-template-columns: 1fr; }
+  .ocp-hero__img{ min-height: 190px; }
+  .ocp-stats{ grid-template-columns: 1fr; }
+  .ocp-cards{ grid-template-columns: 1fr; }
+  .ocp-steps{ grid-template-columns: 1fr; }
+  .ocp-title{ font-size: 28px; }
+  .ocp-cta{ flex-direction: column; align-items: flex-start; }
+  .ocp-cta__right{ width: 100%; }
+  .ocp-btn--cta{ width: 100%; }
+}

@@ -1,0 +1,450 @@
+/* Şube Harita Widget Stilleri */
+.sube-harita-widget {
+    width: 100%;
+    margin: 20px 0;
+}
+
+.sube-widget-title {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.sube-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    align-items: start;
+    width: 1270px;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.sube-form-column {
+    width: 100%;
+}
+
+.sube-map-column {
+    width: 100%;
+}
+
+.sube-form {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+}
+
+.sube-form-fields {
+    flex: 1;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+}
+
+.sube-select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 16px;
+    background-color: #fff;
+    transition: border-color 0.3s ease;
+    color: #333;
+}
+
+.sube-select:focus {
+    outline: none;
+    border-color: #007cba;
+    box-shadow: 0 0 0 3px rgba(0, 124, 186, 0.1);
+}
+
+.sube-select:disabled {
+    background-color: #f5f5f5;
+    color: #999;
+    cursor: not-allowed;
+}
+
+/* Placeholder option stilleri */
+.sube-select option[disabled] {
+    color: #999;
+    font-style: italic;
+}
+
+.sube-select option:not([disabled]) {
+    color: #333;
+    font-style: normal;
+}
+
+/* Seçim yapılmamış durumda stil */
+.sube-select:invalid {
+    color: #999;
+    font-style: italic;
+}
+
+.sube-select:valid {
+    color: #333;
+    font-style: normal;
+}
+
+/* Disabled select özel stil */
+.sube-select:disabled {
+    background-color: #f8f9fa;
+    color: #6c757d;
+    border-color: #e9ecef;
+    cursor: not-allowed;
+}
+
+.sube-select:disabled option {
+    color: #6c757d;
+}
+
+.sube-detay {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #007cba;
+    margin-top: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    min-height: 80px;
+    transition: all 0.3s ease;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 15px;
+    align-items: center;
+}
+
+.sube-detay.show {
+    display: grid !important;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.sube-detay.hide {
+    display: none !important;
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.sube-detay-content {
+    flex: 1;
+}
+
+.sube-detay-content h4 {
+    margin: 0 0 8px 0;
+    color: #007cba;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.sube-detay-content p {
+    margin: 0;
+    color: #666;
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+.sube-detay-button {
+    flex-shrink: 0;
+}
+
+.yol-tarifi-btn {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.yol-tarifi-btn:hover {
+    background: linear-gradient(135deg, #218838 0%, #1ea085 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.yol-tarifi-btn:before {
+    content: "🗺️";
+    font-size: 14px;
+}
+
+
+#sube-map {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+/* Harita geçiş animasyonları */
+.leaflet-fade-anim .leaflet-tile {
+    transition: opacity 0.2s;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+    transition: transform 0.25s cubic-bezier(0,0,0.25,1);
+}
+
+/* Leaflet popup özelleştirme */
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+}
+
+.leaflet-popup-content {
+    margin: 15px;
+    line-height: 1.5;
+}
+
+.leaflet-popup-content b {
+    color: #007cba;
+    font-size: 16px;
+}
+
+/* Responsive tasarım */
+@media (max-width: 1280px) {
+    .sube-container {
+        width: 100%;
+        padding: 0 20px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .sube-container {
+        width: 100%;
+        padding: 0 20px;
+        gap: 25px;
+    }
+}
+
+@media (max-width: 768px) {
+    .sube-container {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        width: 100%;
+        padding: 0 15px;
+    }
+    
+    .sube-form {
+        padding: 18px;
+        min-height: auto;
+    }
+    
+    .sube-widget-title {
+        font-size: 20px;
+        margin-bottom: 15px;
+    }
+    
+    #sube-map {
+        height: 350px !important;
+    }
+    
+    .sube-detay {
+        padding: 16px;
+        margin-top: 15px;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        text-align: center;
+    }
+    
+    .sube-detay-content h4 {
+        font-size: 16px;
+    }
+    
+    .sube-detay-content p {
+        font-size: 13px;
+    }
+    
+    .yol-tarifi-btn {
+        padding: 8px 14px;
+        font-size: 12px;
+        align-self: center;
+    }
+    
+    .sube-select {
+        padding: 12px 15px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sube-container {
+        padding: 0 10px;
+        gap: 15px;
+    }
+    
+    .sube-form {
+        padding: 15px;
+        min-height: auto;
+    }
+    
+    .sube-select {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+    
+    .form-group {
+        margin-bottom: 15px;
+    }
+    
+    .form-group label {
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+    
+    .sube-detay {
+        padding: 12px;
+        margin-top: 15px;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        text-align: center;
+    }
+    
+    .sube-detay-content h4 {
+        font-size: 15px;
+        margin-bottom: 6px;
+    }
+    
+    .sube-detay-content p {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+    
+    .yol-tarifi-btn {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+    
+    .sube-widget-title {
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+    
+    #sube-map {
+        height: 250px !important;
+    }
+}
+
+/* Loading durumu için animasyon */
+.sube-select option:first-child {
+    font-style: italic;
+    color: #999;
+}
+
+/* Loading spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #007cba;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-left: 8px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Harita loading overlay */
+.map-loading {
+    position: relative;
+}
+
+.map-loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: 8px;
+}
+
+.map-loading::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #007cba;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    z-index: 1001;
+}
+
+/* Hover efektleri */
+.sube-select:hover:not(:disabled) {
+    border-color: #007cba;
+}
+
+/* Focus durumu için daha iyi görünüm */
+.sube-select:focus {
+    transform: translateY(-1px);
+}
+
+/* Geçiş animasyonları */
+.sube-detay {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Marker popup özelleştirme */
+.leaflet-popup-tip {
+    background: #007cba;
+}
+
+.leaflet-popup-content-wrapper {
+    background: #fff;
+    border: 2px solid #007cba;
+}
+
+/* Form başarı durumu */
+.form-group.success .sube-select {
+    border-color: #28a745;
+}
+
+.form-group.success label::after {
+    content: " ✓";
+    color: #28a745;
+    font-weight: bold;
+}
