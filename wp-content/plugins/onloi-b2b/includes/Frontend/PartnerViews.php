@@ -19,8 +19,9 @@ final class PartnerViews {
 
 	public function render( object $customer, array $brand ): string {
 		$view = $this->current_view();
+		$portal_home_url = $this->url( 'home' );
 		ob_start(); ?>
-		<section class="onloi-b2b-portal"><div class="onloi-b2b-app"><aside class="onloi-b2b-sidebar"><div class="onloi-b2b-brand"><?php if ( ! empty( $brand['logo_url'] ) ) : ?><img class="onloi-b2b-sidebar-logo" src="<?php echo esc_url( $brand['logo_url'] ); ?>" alt="<?php echo esc_attr( $brand['brand_name'] ); ?>"><?php endif; ?><strong><?php echo esc_html( $brand['brand_name'] ); ?></strong><span>B2B PARTNER PORTAL</span></div><?php echo $this->render_navigation( $view, $brand ); ?></aside><?php echo $this->render_view( $customer, $view ); ?></div></section>
+		<section class="onloi-b2b-portal"><div class="onloi-b2b-app"><aside class="onloi-b2b-sidebar"><div class="onloi-b2b-brand"><?php if ( ! empty( $brand['logo_url'] ) ) : ?><a class="onloi-b2b-logo-link" href="<?php echo esc_url( $portal_home_url ); ?>" aria-label="<?php esc_attr_e( 'B2B Ana Sayfa', 'onloi-b2b' ); ?>"><img class="onloi-b2b-sidebar-logo" src="<?php echo esc_url( $brand['logo_url'] ); ?>" alt="<?php echo esc_attr( $brand['brand_name'] ); ?>"></a><?php endif; ?><strong><?php echo esc_html( $brand['brand_name'] ); ?></strong><span>B2B PARTNER PORTAL</span></div><?php echo $this->render_navigation( $view, $brand ); ?></aside><?php echo $this->render_view( $customer, $view ); ?></div></section>
 		<?php return (string) ob_get_clean();
 	}
 

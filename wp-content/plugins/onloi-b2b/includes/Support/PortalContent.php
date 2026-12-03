@@ -4,6 +4,8 @@ namespace OnloiB2B\Support;
 defined( 'ABSPATH' ) || exit;
 
 final class PortalContent {
+	private static $cache = array();
+
 	public const TYPES = array(
 		'sales_suggestion' => 'Ayın Satış Önerisi',
 		'new_product'      => 'Yeni Ürün',
@@ -14,6 +16,10 @@ final class PortalContent {
 	public static function for_customer( string $category, string $type, int $limit = 3 ): array {
 		if ( ! isset( self::TYPES[ $type ] ) ) { return array(); }
 		$limit = max( 1, min( 10, $limit ) );
+		$cache_key = $category . ':' . $type . ':' . $limit;
+		if ( isset( self::$cache[ $cache_key ] ) ) {
+			return self::$cache[ $cache_key ];
+		}
 		$today = current_time( 'Y-m-d' );
 		$posts = get_posts( array(
 			'post_type' => 'onloi_b2b_content', 'post_status' => 'publish', 'numberposts' => $limit,
@@ -30,11 +36,15 @@ final class PortalContent {
 		foreach ( $posts as $post ) {
 			$result[] = (object) array( 'id' => $post->ID, 'title' => $post->post_title, 'body' => self::post_body( $post ), 'published_at' => $post->post_date_gmt, 'image_url' => (string) get_the_post_thumbnail_url( $post, 'large' ), 'source' => 'elementor' );
 		}
-		if ( count( $result ) >= $limit ) { return $result; }
+		if ( count( $result ) >= $limit ) {
+			self::$cache[ $cache_key ] = $result;
+			return self::$cache[ $cache_key ];
+		}
 		global $wpdb;
 		$remaining = $limit - count( $result );
 		$sql = $wpdb->prepare( "SELECT id, title, body, published_at FROM {$wpdb->prefix}onloi_b2b_content WHERE content_type = %s AND audience IN ('all', %s) AND published_at IS NOT NULL AND published_at <= %s ORDER BY published_at DESC LIMIT %d", $type, $category, current_time( 'mysql', true ), $remaining );
-		return array_merge( $result, $wpdb->get_results( $sql ) ?: array() );
+		self::$cache[ $cache_key ] = array_merge( $result, $wpdb->get_results( $sql ) ?: array() );
+		return self::$cache[ $cache_key ];
 	}
 
 	private static function post_body( \WP_Post $post ): string {

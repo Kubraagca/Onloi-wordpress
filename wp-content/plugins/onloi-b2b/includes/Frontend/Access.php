@@ -5,7 +5,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class Access {
 	private const SESSION_COOKIE = 'onloi_b2b_session';
+	private const LOCAL_SESSION_COOKIE = 'onloi_b2b_session_10011';
 	private const SESSION_TTL = 604800;
+	private static $current_user_loaded = false;
+	private static $current_user_cache = null;
 
 	public function register(): void {
 		add_shortcode( 'onloi_b2b_login', array( $this, 'login_form' ) );
@@ -151,15 +154,28 @@ final class Access {
 	}
 
 	public static function current_user(): ?\WP_User {
-		$token = isset( $_COOKIE[ self::SESSION_COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE ] ) ) : '';
-		if ( '' === $token || ! preg_match( '/^[a-f0-9]{64}$/', $token ) ) { return null; }
+		if ( self::$current_user_loaded ) {
+			return self::$current_user_cache;
+		}
+		self::$current_user_loaded = true;
 		global $wpdb;
 		$table = $wpdb->prefix . 'onloi_b2b_sessions';
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE token_hash = %s AND expires_at > %s LIMIT 1", hash( 'sha256', $token ), current_time( 'mysql', true ) ) );
-		if ( ! $row ) { return null; }
-		$user = get_user_by( 'id', (int) $row->user_id );
-		if ( ! $user || ! in_array( 'b2b_partner', (array) $user->roles, true ) ) { return null; }
-		return $user;
+		foreach ( self::session_cookie_names() as $cookie_name ) {
+			$token = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
+			if ( '' === $token || ! preg_match( '/^[a-f0-9]{64}$/', $token ) ) {
+				continue;
+			}
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE token_hash = %s AND expires_at > %s LIMIT 1", hash( 'sha256', $token ), current_time( 'mysql', true ) ) );
+			if ( ! $row ) {
+				continue;
+			}
+			$user = get_user_by( 'id', (int) $row->user_id );
+			if ( $user && in_array( 'b2b_partner', (array) $user->roles, true ) ) {
+				self::$current_user_cache = $user;
+				return self::$current_user_cache;
+			}
+		}
+		return null;
 	}
 
 	public static function current_user_id(): int {
@@ -173,7 +189,7 @@ final class Access {
 	public static function revoke_other_sessions( int $user_id ): void {
 		global $wpdb;
 		$table       = $wpdb->prefix . 'onloi_b2b_sessions';
-		$current     = isset( $_COOKIE[ self::SESSION_COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE ] ) ) : '';
+		$current     = self::current_session_token();
 		$current_hash = '' !== $current ? hash( 'sha256', $current ) : '';
 
 		if ( $current_hash ) {
@@ -217,14 +233,36 @@ final class Access {
 		$expires = $now + ( $remember ? 30 * DAY_IN_SECONDS : self::SESSION_TTL );
 		$table = $wpdb->prefix . 'onloi_b2b_sessions';
 		$wpdb->insert( $table, array( 'user_id' => $user_id, 'token_hash' => hash( 'sha256', $token ), 'created_at' => gmdate( 'Y-m-d H:i:s', $now ), 'expires_at' => gmdate( 'Y-m-d H:i:s', $expires ), 'last_seen_at' => gmdate( 'Y-m-d H:i:s', $now ), 'ip_address' => sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' ), 'user_agent' => substr( sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 0, 255 ) ) );
-		setcookie( self::SESSION_COOKIE, $token, array( 'expires' => $expires, 'path' => self::session_cookie_path(), 'domain' => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
-		$_COOKIE[ self::SESSION_COOKIE ] = $token;
+		$cookie_name = self::session_cookie_names()[0];
+		setcookie( $cookie_name, $token, array( 'expires' => $expires, 'path' => self::session_cookie_path(), 'domain' => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+		$_COOKIE[ $cookie_name ] = $token;
 	}
 
 	private function destroy_session(): void {
-		$token = isset( $_COOKIE[ self::SESSION_COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE ] ) ) : '';
+		$token = self::current_session_token();
 		if ( '' !== $token ) { global $wpdb; $wpdb->delete( $wpdb->prefix . 'onloi_b2b_sessions', array( 'token_hash' => hash( 'sha256', $token ) ), array( '%s' ) ); }
-		setcookie( self::SESSION_COOKIE, '', array( 'expires' => time() - HOUR_IN_SECONDS, 'path' => self::session_cookie_path(), 'domain' => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+		foreach ( self::session_cookie_names() as $cookie_name ) {
+			setcookie( $cookie_name, '', array( 'expires' => time() - HOUR_IN_SECONDS, 'path' => self::session_cookie_path(), 'domain' => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+			unset( $_COOKIE[ $cookie_name ] );
+		}
+	}
+
+	private static function current_session_token(): string {
+		foreach ( self::session_cookie_names() as $cookie_name ) {
+			$token = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
+			if ( '' !== $token && preg_match( '/^[a-f0-9]{64}$/', $token ) ) {
+				return $token;
+			}
+		}
+		return '';
+	}
+
+	private static function session_cookie_names(): array {
+		$home = home_url( '/' );
+		$host = strtolower( (string) wp_parse_url( $home, PHP_URL_HOST ) );
+		$port = (int) wp_parse_url( $home, PHP_URL_PORT );
+		$primary = 'localhost' === $host && 10011 === $port ? self::LOCAL_SESSION_COOKIE : self::SESSION_COOKIE;
+		return array_values( array_unique( array( $primary, self::SESSION_COOKIE ) ) );
 	}
 
 	/** Keep the portal session available across every page of the corporate site. */

@@ -24,9 +24,11 @@ final class PortalBrand extends \Elementor\Widget_Base {
 		$name = trim( (string) ( $settings['brand_name'] ?? '' ) ) ?: (string) $brand['brand_name'];
 		$logo = trailingslashit( ONLOI_B2B_URL ) . 'assets/images/onloi-logo-beyaz-yesil-birebir.png';
 		$corporate_url = (string) ( $brand['corporate_site_url'] ?? home_url( '/' ) );
+		$portal_home_id = absint( get_option( 'onloi_b2b_page_portal_home' ) ) ?: absint( get_option( 'onloi_b2b_page_portal' ) );
+		$portal_home_url = $portal_home_id ? get_permalink( $portal_home_id ) : home_url( '/b2b-ana-sayfa/' );
 		echo '<div class="onloi-b2b-brand">';
 		echo '<a class="onloi-b2b-back-link" href="' . esc_url( $corporate_url ) . '"><span aria-hidden="true">&#8592;</span> ' . esc_html__( 'Siteye geri dön', 'onloi-b2b' ) . '</a>';
-		if ( $logo ) { echo '<img class="onloi-b2b-sidebar-logo" src="' . esc_url( $logo ) . '" alt="' . esc_attr( $name ) . '">'; }
+		if ( $logo ) { echo '<a class="onloi-b2b-logo-link" href="' . esc_url( (string) $portal_home_url ) . '" aria-label="' . esc_attr__( 'B2B Ana Sayfa', 'onloi-b2b' ) . '"><img class="onloi-b2b-sidebar-logo" src="' . esc_url( $logo ) . '" alt="' . esc_attr( $name ) . '"></a>'; }
 		echo '<span>' . esc_html( (string) ( $settings['tagline'] ?? 'B2B PARTNER PORTAL' ) ) . '</span></div>';
 	}
 }

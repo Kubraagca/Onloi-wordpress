@@ -1166,7 +1166,7 @@ body.onloi-b2b-page .onloi-b2b-main,body:has(.onloi-b2b-portal) .onloi-b2b-main,
 .onloi-b2b-navigation a .onloi-b2b-nav-label{min-width:0}
 
 /* Refined portal navigation: an aligned icon rail and restrained active state. */
-.onloi-b2b-navigation--refined{display:grid!important;gap:3px!important;width:100%!important;position:relative!important;top:-10px!important}
+.onloi-b2b-navigation--refined{display:grid!important;gap:3px!important;width:100%!important;position:relative!important;top:0!important}
 .onloi-b2b-navigation--refined .onloi-b2b-nav-section{margin:2px 11px 0!important;color:#7f8db6!important;font-size:11px!important;font-weight:700!important;line-height:18px!important;letter-spacing:.12em!important;text-transform:uppercase!important}
 .onloi-b2b-navigation--refined .onloi-b2b-nav-section:nth-of-type(2){margin-top:12px!important}
 .onloi-b2b-navigation--refined a,.onloi-b2b-app .onloi-b2b-navigation--refined a,.onloi-b2b-elementor-layout .onloi-b2b-navigation--refined a{display:flex!important;align-items:center!important;min-height:48px!important;padding:8px 11px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#ebe8fb!important;font-size:13px!important;font-weight:600!important;line-height:20px!important;letter-spacing:.005em!important;transform:none!important;transition:background .18s ease,border-color .18s ease,color .18s ease!important}
@@ -1803,8 +1803,8 @@ body.onloi-b2b-login #site-footer {
 
 html:has(body.onloi-b2b-login),
 body.onloi-b2b-login {
-  margin: revert!important;
-  padding-top: revert!important;
+  margin: 0!important;
+  padding: 0!important;
 }
 
 /* Keep the logout action reachable when the viewport is shorter than the

@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class Portal {
 	private bool $rendering_b2b_template = false;
+	private bool $active_customer_loaded = false;
+	private ?object $active_customer_cache = null;
 	public function register(): void {
 		( new PartnerViews() )->register();
 		add_shortcode( 'onloi_b2b_portal', array( $this, 'render_portal' ) );
@@ -214,7 +216,8 @@ final class Portal {
 	public function render_portal_brand(): string {
 		if ( ! $this->active_customer() ) { return ''; }
 		$brand = BrandSettings::get();
-		$logo = $brand['logo_url'] ? '<img class="onloi-b2b-logo" src="' . esc_url( $brand['logo_url'] ) . '" alt="' . esc_attr( $brand['brand_name'] ) . '">' : '';
+		$portal_home_url = $this->portal_url();
+		$logo = $brand['logo_url'] ? '<a class="onloi-b2b-logo-link" href="' . esc_url( $portal_home_url ) . '" aria-label="' . esc_attr__( 'B2B Ana Sayfa', 'onloi-b2b' ) . '"><img class="onloi-b2b-logo" src="' . esc_url( $brand['logo_url'] ) . '" alt="' . esc_attr( $brand['brand_name'] ) . '"></a>' : '';
 		return '<div class="onloi-b2b-brand">' . $logo . '<strong>' . esc_html( $brand['brand_name'] ) . '</strong><span>B2B PARTNER PORTAL</span></div>';
 	}
 
@@ -281,7 +284,19 @@ final class Portal {
 		return $page_ids && is_page( $page_ids );
 	}
 	private function is_login_page(): bool { $page_id = absint( get_option( 'onloi_b2b_page_login' ) ); return $page_id > 0 && is_page( $page_id ); }
-	private function active_customer(): ?object { $user = Access::portal_user(); if ( ! $user || ! in_array( 'b2b_partner', (array) $user->roles, true ) ) { return null; } $customer = $this->customer_for_user( (int) $user->ID ); return $customer && 'active' === $customer->status ? $customer : null; }
+	private function active_customer(): ?object {
+		if ( $this->active_customer_loaded ) {
+			return $this->active_customer_cache;
+		}
+		$this->active_customer_loaded = true;
+		$user = Access::portal_user();
+		if ( ! $user || ! in_array( 'b2b_partner', (array) $user->roles, true ) ) {
+			return null;
+		}
+		$customer = $this->customer_for_user( (int) $user->ID );
+		$this->active_customer_cache = $customer && 'active' === $customer->status ? $customer : null;
+		return $this->active_customer_cache;
+	}
 	private function render_elementor_template( int $template_id ): string {
 		if ( ! in_array( get_post_type( $template_id ), array( 'page', 'elementor_library', 'onloi_b2b_template' ), true ) ) { return ''; }
 		$content = did_action( 'elementor/loaded' ) && class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->db->is_built_with_elementor( $template_id ) ? (string) \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $template_id, true ) : do_shortcode( (string) get_post_field( 'post_content', $template_id ) );

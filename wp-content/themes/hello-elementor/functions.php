@@ -174,8 +174,6 @@ if ( ! function_exists( 'hello_elementor_scripts_styles' ) ) {
     // Elementor already provides the icon font used by the site. Loading a
     // second Font Awesome build here only adds another render-blocking asset.
     
-        wp_enqueue_script('bootstrap-bundle', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js', array(), '5.3.0', true);
-    
 		if ( hello_elementor_display_header_footer() ) {
 			wp_enqueue_style(
 				'hello-elementor-header-footer',
@@ -261,14 +259,10 @@ add_action('wp_head', function () {
 
 	// BURAYA hero LCP görselinin URL'sini koy (desktop veya mobil en kritik olan)
 	// Eğer WP media attachment ID biliyorsan wp_get_attachment_image_url ile çek.
-	// This must match the actual LCP image rendered by the hero widget. Keep it
-	// root-relative so local, staging, and production hosts all preload the
-	// same asset without an unnecessary cross-origin request.
-	$preload_url = '/wp-content/uploads/2026/01/Untitled-1.webp';
-
-	if ($preload_url) {
-		echo '<link rel="preload" as="image" href="' . esc_url($preload_url) . '" imagesizes="100vw" fetchpriority="high">' . "\n";
-	}
+	// Preload the same responsive sources used by the hero widget. Loading the
+	// desktop image on mobile wastes bandwidth and can delay the LCP image.
+	echo '<link rel="preload" as="image" href="/wp-content/uploads/2026/01/2-768x768.webp" imagesrcset="/wp-content/uploads/2026/01/2-300x300.webp 300w, /wp-content/uploads/2026/01/2-768x768.webp 768w, /wp-content/uploads/2026/01/2-1024x1024.webp 1024w" imagesizes="100vw" media="(max-width: 960px)" fetchpriority="high">' . "\n";
+	echo '<link rel="preload" as="image" href="/wp-content/uploads/2026/01/Untitled-1.webp" imagesrcset="/wp-content/uploads/2026/01/Untitled-1-300x169.webp 300w, /wp-content/uploads/2026/01/Untitled-1-600x338.webp 600w, /wp-content/uploads/2026/01/Untitled-1-1536x864.webp 1536w, /wp-content/uploads/2026/01/Untitled-1.webp 1920w" imagesizes="100vw" media="(min-width: 961px)" fetchpriority="high">' . "\n";
 }, 1);
 
 
@@ -2469,8 +2463,8 @@ function onloi_normalize_home_phone_image_url( $content ) {
         return $content;
     }
 
-    return str_replace(
-        'http://localhost:10004/wp-content/uploads/2026/01/telefon-onloi.png',
+    return preg_replace(
+        "~https?://[^[:space:]<>\"']+/wp-content/uploads/2026/01/telefon-onloi\\.png~i",
         '/wp-content/uploads/2026/01/telefon-onloi.png',
         $content
     );
@@ -2594,7 +2588,99 @@ function onloi_add_picture_webp_sources( $content ) {
 }
 add_filter( 'the_content', 'onloi_add_picture_webp_sources', 9998 );
 
-function onloi_rewrite_legacy_media_urls( $html ) {
+// Certificate images only appear inside Popup Maker overlays. They are not
+// useful during the initial render, yet an eager img tag makes every page
+// download them. Keep their dimensions and markup intact, then restore the
+// sources immediately before the corresponding popup opens.
+function onloi_defer_known_popup_media( $html ) {
+    if ( false === stripos( $html, 'id="pum-' ) || ! preg_match( '#(?:ky(?:-|\\.)|CE-Turkce-kopya|kapasite_raporu1)#i', $html ) ) {
+        return $html;
+    }
+
+    $transparent_image = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+    $known_files       = '#(?:ky(?:-[^"\\\'\\s?]+)?\\.(?:jpg|webp)|CE-Turkce-kopya(?:-[^"\\\'\\s?]+)?\\.(?:jpg|webp)|kapasite_raporu1(?:-[^"\\\'\\s?]+)?\\.(?:jpg|webp))#i';
+
+    // These filenames are used only by the certificate popups. Match the
+    // individual tags instead of relying on nested Popup Maker wrappers.
+    $html = preg_replace_callback(
+        '#<source\\b[^>]*>#i',
+        static function ( $matches ) use ( $known_files ) {
+            $source = $matches[0];
+            if ( ! preg_match( $known_files, $source ) || preg_match( '#\\bdata-onloi-popup-srcset\\s*=#i', $source ) ) {
+                return $source;
+            }
+
+            return preg_replace( '#\\bsrcset\\s*=#i', 'data-onloi-popup-srcset=', $source, 1 );
+        },
+        $html
+    );
+
+    return preg_replace_callback(
+        '#<img\\b[^>]*>#i',
+        static function ( $matches ) use ( $transparent_image, $known_files ) {
+            $image = $matches[0];
+            if ( ! preg_match( $known_files, $image ) || preg_match( '#\\bdata-onloi-popup-src\\s*=#i', $image ) ) {
+                return $image;
+            }
+
+            $image = preg_replace( '#\\bsrc\\s*=#i', 'data-onloi-popup-src=', $image, 1 );
+            $image = preg_replace( '#\\bsrcset\\s*=#i', 'data-onloi-popup-srcset=', $image, 1 );
+            $image = preg_replace( '#\\bfetchpriority\\s*=\\s*(["\\\'])high\\1#i', 'fetchpriority="low"', $image );
+
+            return preg_replace( '#<img\\b#i', '<img src="' . $transparent_image . '"', $image, 1 );
+        },
+        $html
+    );
+}
+
+function onloi_add_popup_media_hydrator( $html ) {
+    if ( false === stripos( $html, 'data-onloi-popup-src' ) || false !== stripos( $html, 'id="onloi-popup-media-hydrator"' ) ) {
+        return $html;
+    }
+
+    $script = <<<'HTML'
+<script id="onloi-popup-media-hydrator">
+(function($){
+    if (!$) { return; }
+    $(document).on('pumBeforeOpen', '.pum', function(){
+        $(this).find('source[data-onloi-popup-srcset]').each(function(){
+            this.setAttribute('srcset', this.getAttribute('data-onloi-popup-srcset'));
+            this.removeAttribute('data-onloi-popup-srcset');
+        });
+        $(this).find('img[data-onloi-popup-src]').each(function(){
+            var srcset = this.getAttribute('data-onloi-popup-srcset');
+            this.setAttribute('src', this.getAttribute('data-onloi-popup-src'));
+            if (srcset) { this.setAttribute('srcset', srcset); }
+            this.removeAttribute('data-onloi-popup-src');
+            this.removeAttribute('data-onloi-popup-srcset');
+        });
+    });
+})(window.jQuery);
+</script>
+HTML;
+
+    return str_ireplace( '</body>', $script . '</body>', $html );
+}
+
+// The homepage decorative background has a PNG fallback in Elementor CSS.
+// image-set chooses WebP in capable browsers and silently retains PNG on older
+// browsers, so no visitor loses the image.
+function onloi_add_home_webp_background_override( $html ) {
+    $png_path = '/wp-content/uploads/2025/12/Your-paragraph-text-7-e1764832293895.png';
+    if ( ! is_front_page() || false === stripos( $html, $png_path ) || false !== stripos( $html, 'id="onloi-home-background-webp"' ) ) {
+        return $html;
+    }
+
+    $webp_url = onloi_webp_upload_url( home_url( $png_path ) );
+    if ( ! $webp_url ) {
+        return $html;
+    }
+
+    $style = '<style id="onloi-home-background-webp">.elementor-67 .elementor-element.elementor-element-73414d19::before{background-image:image-set(url("' . esc_url( $webp_url ) . '") type("image/webp"),url("' . esc_url( home_url( $png_path ) ) . '") type("image/png"))!important}</style>';
+    return str_ireplace( '</head>', $style . '</head>', $html );
+}
+
+function onloi_rewrite_local_media_urls( $html ) {
     if ( ! is_string( $html ) || '' === $html || empty( $_SERVER['HTTP_HOST'] ) ) {
         return $html;
     }
@@ -2603,19 +2689,264 @@ function onloi_rewrite_legacy_media_urls( $html ) {
     $base   = $scheme . '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) );
     $prefix = '/wp-content/uploads/';
 
-    return str_replace(
-        array(
-            'http://localhost:10004' . $prefix,
-            'https://onloi.medicomyazilim.com' . $prefix,
-            'http://onloi.medicomyazilim.com' . $prefix,
-        ),
-        array( $base . $prefix, $base . $prefix, $base . $prefix ),
+    return preg_replace_callback(
+        "~https?://[^[:space:]<>\"']+" . preg_quote( $prefix, '~' ) . "~i",
+        static function () use ( $base, $prefix ) {
+            return $base . $prefix;
+        },
         $html
     );
 }
 
 function onloi_frontend_media_output_filter( $html ) {
-    return onloi_add_picture_webp_sources( onloi_rewrite_legacy_media_urls( $html ) );
+    if ( function_exists( 'onloi_local_rewrite_string' ) ) {
+        $html = onloi_local_rewrite_string( $html );
+    } elseif ( function_exists( 'onloi_fix_url_string' ) ) {
+        $html = onloi_fix_url_string( $html );
+    }
+
+    $html = onloi_repair_known_home_markup( $html );
+    $html = onloi_rewrite_local_media_urls( $html );
+    $html = onloi_add_picture_webp_sources( $html );
+    $html = onloi_defer_known_popup_media( $html );
+    $html = onloi_add_known_image_attributes( $html );
+    $html = onloi_remove_inactive_wp_social_assets_from_html( $html );
+    $html = onloi_remove_inactive_b2b_assets_from_html( $html );
+    $html = onloi_optimize_google_font_display( $html );
+    $html = onloi_delay_tawk_script( $html );
+    $html = onloi_delay_cf7_schema_fetch( $html );
+    $html = onloi_delay_cf7_recaptcha_assets( $html );
+    $html = onloi_add_popup_media_hydrator( $html );
+    $html = onloi_add_home_webp_background_override( $html );
+
+    if ( is_front_page() ) {
+        $html = onloi_remove_duplicate_home_font_awesome( $html );
+    }
+
+    return $html;
+}
+
+// Tawk is useful after the first paint, but its external bundle is not needed
+// to render the page. Preserve the original inline loader and start it after
+// idle time or on the first interaction, without disabling the chat feature.
+function onloi_delay_tawk_script( $html ) {
+    if ( false === stripos( $html, 'id="tawk-script"' ) ) {
+        return $html;
+    }
+
+    return preg_replace_callback(
+        '#<script\b[^>]*\bid=(["\'])tawk-script\1[^>]*>(.*?)</script>#is',
+        static function ( $matches ) {
+            $original_loader = trim( $matches[2] );
+            if ( '' === $original_loader ) {
+                return $matches[0];
+            }
+
+            $loader_code = wp_json_encode( $original_loader );
+            if ( ! $loader_code ) {
+                return $matches[0];
+            }
+
+            return '<script id="tawk-script" type="text/javascript">(function(){var loaded=false;function loadTawk(){if(loaded){return;}loaded=true;var s=document.createElement("script");s.type="text/javascript";s.text=' . $loader_code . ';document.body.appendChild(s);}window.addEventListener("pointerdown",loadTawk,{once:true,passive:true});window.addEventListener("keydown",loadTawk,{once:true,passive:true});if("requestIdleCallback" in window){requestIdleCallback(function(){setTimeout(loadTawk,2500)},{timeout:3500});}else{setTimeout(loadTawk,3000);}})();</script>';
+        },
+        $html,
+        1
+    );
+}
+
+// Contact Form 7 fetches validation schemas for every form on DOMContentLoaded.
+// Queue only those read-only requests until a visitor interacts with a form or
+// the browser is idle, keeping form scripts and submission behavior intact.
+function onloi_delay_cf7_schema_fetch( $html ) {
+    if ( false === stripos( $html, '/contact-form-7/includes/js/index.js' ) || false !== stripos( $html, 'id="onloi-cf7-schema-delay"' ) ) {
+        return $html;
+    }
+
+    $script = '<script id="onloi-cf7-schema-delay" type="text/javascript">(function(){if(window.__onloiCf7SchemaDeferred){return;}window.__onloiCf7SchemaDeferred=true;var queue=[];var nativeFetch=window.fetch.bind(window);function flush(){if(!queue.length){return;}var pending=queue.splice(0);pending.forEach(function(item){nativeFetch(item.input,item.init).then(item.resolve,item.reject);});}window.fetch=function(input,init){var url="string"===typeof input?input:(input&&input.url)||"";if(/\/wp-json\/contact-form-7\/v1\/contact-forms\/\d+\/feedback\/schema(?:[?]|$)/.test(url)){return new Promise(function(resolve,reject){queue.push({input:input,init:init,resolve:resolve,reject:reject});});}return nativeFetch(input,init);};["pointerdown","keydown","focusin"].forEach(function(eventName){window.addEventListener(eventName,flush,{once:true,passive:true});});setTimeout(flush,10000);})();</script>';
+
+    return preg_replace(
+        '#<script\b[^>]*src=(["\'])[^"\']*/contact-form-7/includes/js/index\.js[^"\']*\1[^>]*></script>#i',
+        $script . '$0',
+        $html,
+        1
+    );
+}
+
+// Keep reCAPTCHA available for CF7, but do not download its large external
+// bundle until the visitor is about to use a form.
+function onloi_delay_cf7_recaptcha_assets( $html ) {
+    if ( false !== stripos( $html, 'id="onloi-cf7-recaptcha-delay"' ) ) {
+        $loader_pattern = '#<script\s+id="onloi-cf7-recaptcha-delay"[^>]*>.*?</script>#is';
+        $kept_loader    = false;
+
+        return preg_replace_callback(
+            $loader_pattern,
+            static function ( $matches ) use ( &$kept_loader ) {
+                if ( ! $kept_loader ) {
+                    $kept_loader = true;
+                    return $matches[0];
+                }
+
+                return '';
+            },
+            $html
+        );
+    }
+
+    $changed = false;
+    foreach ( array( 'google-recaptcha-js', 'wpcf7-recaptcha-js' ) as $handle ) {
+        $pattern = '#<script\b[^>]*\bid=(["\'])' . preg_quote( $handle, '#' ) . '\1[^>]*\bsrc=(["\'])(.*?)\2[^>]*></script>#is';
+        $html = preg_replace_callback(
+            $pattern,
+            static function ( $matches ) use ( &$changed, $handle ) {
+                $changed = true;
+                return '<script id="' . esc_attr( $handle ) . '" type="text/plain" data-onloi-lazy-src="' . esc_attr( html_entity_decode( $matches[3] ) ) . '"></script>';
+            },
+            $html,
+            1
+        );
+    }
+
+    if ( ! $changed ) {
+        return $html;
+    }
+
+    $loader = '<script id="onloi-cf7-recaptcha-delay" type="text/javascript">(function(){var loaded=false;function loadRecaptcha(){if(loaded){return;}loaded=true;var nodes=document.querySelectorAll("script[data-onloi-lazy-src]");var index=0;function next(){if(index>=nodes.length){return;}var node=nodes[index++];var script=document.createElement("script");script.src=node.getAttribute("data-onloi-lazy-src");script.async=false;script.onload=next;document.head.appendChild(script);}next();}[
+"pointerdown","keydown","focusin"].forEach(function(eventName){window.addEventListener(eventName,loadRecaptcha,{once:true,passive:true});});setTimeout(loadRecaptcha,10000);})();</script>';
+
+    return preg_replace(
+        '#<script\b[^>]*data-onloi-lazy-src=["\'][^"\']+["\'][^>]*></script>#i',
+        $loader . '$0',
+        $html,
+        1
+    );
+}
+
+// Let system fallbacks render immediately while Google Fonts are loading.
+// This preserves the selected families and weights without blocking text.
+function onloi_optimize_google_font_display( $html ) {
+    return str_ireplace( 'display=auto', 'display=swap', $html );
+}
+
+// Repair a malformed opening div in the existing homepage HTML widget. This
+// keeps the stored content untouched while preventing browsers from building
+// an invalid DOM around the app images.
+function onloi_repair_known_home_markup( $html ) {
+    $html = str_replace(
+        '<div class="ee<div class="ee-feature__img2">',
+        '<div class="ee-feature__img2">',
+        $html
+    );
+
+    $html = str_replace(
+        '.ee-feature__img img{',
+        '.ee-feature__img>picture,.ee-feature__img2>picture{display:block;width:100%;}.ee-feature__img img{',
+        $html
+    );
+
+    return str_replace(
+        '.ee-store img {',
+        '.ee-download-buttons .ee-store img{width:auto!important;height:50px!important;}.ee-store img {',
+        $html
+    );
+}
+
+function onloi_picture_layout_compatibility_styles() {
+    if ( ! is_front_page() ) {
+        return;
+    }
+
+    wp_add_inline_style(
+        'hello-elementor-theme-style',
+        '.ee-feature__img > picture,.ee-feature__img2 > picture{display:block;width:100%;}.ee-feature__img > picture img,.ee-feature__img2 > picture img{display:block;max-width:100%;height:auto;}'
+    );
+}
+add_action( 'wp_enqueue_scripts', 'onloi_picture_layout_compatibility_styles', 1000 );
+
+function onloi_remove_inactive_wp_social_assets_from_html( $html ) {
+    if ( false === stripos( $html, '/wp-content/plugins/wp-social/' ) ) {
+        return $html;
+    }
+
+    if ( onloi_wp_social_has_active_provider() ) {
+        return $html;
+    }
+
+    $html = preg_replace(
+        '#<link\\b[^>]+/wp-social/assets/css/[^>]+>\\s*#i',
+        '',
+        $html
+    );
+    return preg_replace(
+        '#<script\\b[^>]+/wp-social/assets/js/[^>]+></script>\\s*#i',
+        '',
+        $html
+    );
+}
+
+function onloi_remove_inactive_b2b_assets_from_html( $html ) {
+    if ( onloi_current_page_needs_b2b_assets() ) {
+        return $html;
+    }
+
+    $html = preg_replace( '#<link\\b[^>]+/onloi-b2b/assets/css/[^>]+>\\s*#i', '', $html );
+    $html = preg_replace( '#<script\\b[^>]+/onloi-b2b/assets/js/[^>]+></script>\\s*#i', '', $html );
+
+    return preg_replace(
+        '#<style\\b[^>]*id=["\\\']onloi-b2b-portal-inline-css["\\\'][^>]*>.*?</style>\\s*#is',
+        '',
+        $html
+    );
+}
+
+// Elementor HTML widgets do not always pass through the_content. Add stable
+// dimensions and lazy loading to the known below-the-fold app visuals so they
+// do not cause layout shifts or compete with the first viewport.
+function onloi_add_known_image_attributes( $html ) {
+    if (
+        false === stripos( $html, 'app-store.png' ) &&
+        false === stripos( $html, 'Google-Play.png' ) &&
+        false === stripos( $html, 'telefon-onloi.png' ) &&
+        false === stripos( $html, 'yeni.gif' )
+    ) {
+        return $html;
+    }
+
+    $known = array(
+        'app-store.png'     => array( 2514, 771 ),
+        'Google-Play.png'   => array( 2365, 799 ),
+        'telefon-onloi.png' => array( 800, 1200 ),
+        'yeni.gif'          => array( 700, 700 ),
+    );
+
+    return preg_replace_callback(
+        '#<img\\b[^>]*>#i',
+        static function ( $matches ) use ( $known ) {
+            $tag = $matches[0];
+            if ( ! preg_match( '#\\bsrc\\s*=\\s*["\\\']([^"\\\']+)#i', $tag, $src_match ) ) {
+                return $tag;
+            }
+
+            $path     = wp_parse_url( html_entity_decode( $src_match[1] ), PHP_URL_PATH );
+            $filename = $path ? wp_basename( $path ) : '';
+            if ( ! isset( $known[ $filename ] ) ) {
+                return $tag;
+            }
+
+            if ( ! preg_match( '#\\bwidth\\s*=#i', $tag ) ) {
+                $tag = preg_replace( '#<img\\b#i', '<img width="' . (int) $known[ $filename ][0] . '"', $tag, 1 );
+            }
+            if ( ! preg_match( '#\\bheight\\s*=#i', $tag ) ) {
+                $tag = preg_replace( '#<img\\b#i', '<img height="' . (int) $known[ $filename ][1] . '"', $tag, 1 );
+            }
+            if ( ! preg_match( '#\\bloading\\s*=#i', $tag ) ) {
+                $tag = preg_replace( '#<img\\b#i', '<img loading="lazy"', $tag, 1 );
+            }
+
+            return $tag;
+        },
+        $html
+    );
 }
 
 function onloi_start_frontend_webp_output_buffer() {
@@ -2673,6 +3004,166 @@ function onloi_dequeue_inactive_wp_social_assets() {
     wp_dequeue_script( 'xs_social_custom' );
 }
 add_action( 'wp_enqueue_scripts', 'onloi_dequeue_inactive_wp_social_assets', 999 );
+add_action( 'wp_print_styles', 'onloi_dequeue_inactive_wp_social_assets', 9999 );
+add_action( 'wp_print_footer_scripts', 'onloi_dequeue_inactive_wp_social_assets', 9999 );
+
+function onloi_current_page_needs_b2b_assets() {
+    if ( is_admin() || ! is_page() ) {
+        return false;
+    }
+
+    $b2b_slugs = array(
+        'b2b-partner-portal',
+        'b2b-partner-basvurusu',
+        'b2b-giris',
+        'b2b-ana-sayfa',
+        'urunler',
+        'b2b-taleplerim',
+        'b2b-alim-gecmisim',
+        'b2b-fiyat-listeleri',
+        'b2b-bonuslarim',
+        'b2b-bizden-haberler',
+        'b2b-teknik-destek',
+        'b2b-hesabim',
+    );
+
+    if ( is_page( $b2b_slugs ) ) {
+        return true;
+    }
+
+    $page_id = get_queried_object_id();
+    $content = $page_id ? (string) get_post_field( 'post_content', $page_id ) : '';
+    $elementor_data = $page_id ? (string) get_post_meta( $page_id, '_elementor_data', true ) : '';
+
+    return false !== stripos( $content, 'onloi_b2b_' ) || false !== stripos( $elementor_data, 'onloi_b2b_' );
+}
+
+function onloi_dequeue_b2b_assets_without_portal() {
+    if ( onloi_current_page_needs_b2b_assets() ) {
+        return;
+    }
+
+    wp_dequeue_style( 'onloi-b2b-portal' );
+    wp_dequeue_script( 'onloi-b2b-portal' );
+}
+add_action( 'wp_enqueue_scripts', 'onloi_dequeue_b2b_assets_without_portal', 9999 );
+add_action( 'wp_print_styles', 'onloi_dequeue_b2b_assets_without_portal', 9999 );
+add_action( 'wp_print_footer_scripts', 'onloi_dequeue_b2b_assets_without_portal', 9999 );
+
+function onloi_defer_noncritical_frontend_scripts( $tag, $handle, $src ) {
+    if ( is_admin() ) {
+        return $tag;
+    }
+
+    $defer_handles = array(
+        'elementskit-framework-js-frontend',
+        'ekit-widget-scripts',
+        'elementskit-elementor',
+        'animate-circle',
+        'popup-maker-site',
+        'google-recaptcha',
+        'wpcf7-recaptcha',
+    );
+
+    if ( ! in_array( $handle, $defer_handles, true ) || false !== stripos( $tag, ' defer' ) ) {
+        return $tag;
+    }
+
+    return preg_replace( '#<script\\b#i', '<script defer', $tag, 1 );
+}
+add_filter( 'script_loader_tag', 'onloi_defer_noncritical_frontend_scripts', 10, 3 );
+
+// Swiper is required by homepage testimonial/client sliders. Keep it there,
+// but do not allow a stale enqueue to add its CSS/JS to pages without a slider.
+function onloi_current_page_uses_swiper_widgets() {
+    if ( is_admin() || is_front_page() ) {
+        return true;
+    }
+
+    $page_id = get_queried_object_id();
+    if ( ! $page_id ) {
+        return true;
+    }
+
+    $source = (string) get_post_field( 'post_content', $page_id ) . ' ' . (string) get_post_meta( $page_id, '_elementor_data', true );
+
+    return false !== stripos( $source, 'swiper' )
+        || false !== stripos( $source, 'testimonial-slider' )
+        || false !== stripos( $source, 'client-slider' );
+}
+
+function onloi_dequeue_swiper_assets_without_widget() {
+    if ( onloi_current_page_uses_swiper_widgets() ) {
+        return;
+    }
+
+    foreach ( array( 'swiper', 'swiper-js', 'elementor-swiper' ) as $handle ) {
+        wp_dequeue_style( $handle );
+        wp_dequeue_script( $handle );
+    }
+}
+add_action( 'wp_enqueue_scripts', 'onloi_dequeue_swiper_assets_without_widget', 9999 );
+add_action( 'wp_print_styles', 'onloi_dequeue_swiper_assets_without_widget', 9999 );
+add_action( 'wp_print_footer_scripts', 'onloi_dequeue_swiper_assets_without_widget', 9999 );
+
+/**
+ * CF7 requests a validation schema for every form as soon as the page loads.
+ * On the local stack those REST requests can take several seconds, so cache
+ * only the anonymous, read-only schema response. The post modified timestamp
+ * is part of the key so editing a form automatically invalidates its cache.
+ */
+function onloi_cached_cf7_schema_request( $result, $server, $request ) {
+    if ( is_user_logged_in() || ! $request instanceof WP_REST_Request || 'GET' !== $request->get_method() ) {
+        return $result;
+    }
+
+    $route = (string) $request->get_route();
+    if ( ! preg_match( '#^/contact-form-7/v1/contact-forms/(\d+)/feedback/schema$#', $route, $matches ) ) {
+        return $result;
+    }
+
+    $form_id = (int) $matches[1];
+    $modified = (string) get_post_modified_time( 'U', true, $form_id );
+    if ( '' === $modified ) {
+        return $result;
+    }
+
+    $cache_key = 'onloi_cf7_schema_' . $form_id . '_' . $modified;
+    $cached = get_transient( $cache_key );
+    if ( false === $cached ) {
+        return $result;
+    }
+
+    $response = new WP_REST_Response( $cached, 200 );
+    $response->header( 'Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400' );
+
+    return $response;
+}
+add_filter( 'rest_pre_dispatch', 'onloi_cached_cf7_schema_request', 10, 3 );
+
+function onloi_store_cf7_schema_response( $response, $server, $request ) {
+    if ( is_user_logged_in() || ! $request instanceof WP_REST_Request || 'GET' !== $request->get_method() ) {
+        return $response;
+    }
+
+    $route = (string) $request->get_route();
+    if ( ! preg_match( '#^/contact-form-7/v1/contact-forms/(\d+)/feedback/schema$#', $route, $matches ) ) {
+        return $response;
+    }
+
+    $form_id = (int) $matches[1];
+    $modified = (string) get_post_modified_time( 'U', true, $form_id );
+    if ( '' === $modified || ! $response instanceof WP_REST_Response || 200 !== $response->get_status() ) {
+        return $response;
+    }
+
+    $cache_key = 'onloi_cf7_schema_' . $form_id . '_' . $modified;
+    set_transient( $cache_key, $response->get_data(), HOUR_IN_SECONDS );
+    $response->header( 'Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400' );
+
+    return $response;
+}
+add_filter( 'rest_post_dispatch', 'onloi_store_cf7_schema_response', 10, 3 );
 
 function onloi_current_page_has_cf7() {
     if ( is_admin() || ( function_exists( 'is_product' ) && is_product() ) ) {

@@ -10,10 +10,16 @@ defined( 'ABSPATH' ) || exit;
  * rule wins, whether it was applied to one product or the whole catalog.
  */
 final class PriceRules {
+	private static $customer_cache = array();
+
 	public static function for_customer( object $customer, array $product_ids ): array {
 		$product_ids = array_values( array_unique( array_filter( array_map( 'absint', $product_ids ) ) ) );
 		if ( ! $product_ids ) {
 			return array();
+		}
+		$cache_key = (int) $customer->id . ':' . implode( ',', $product_ids );
+		if ( isset( self::$customer_cache[ $cache_key ] ) ) {
+			return self::$customer_cache[ $cache_key ];
 		}
 
 		global $wpdb;
@@ -40,7 +46,8 @@ final class PriceRules {
 			}
 		}
 
-		return array_map( static fn( array $item ) => $item['rule'], $resolved );
+		self::$customer_cache[ $cache_key ] = array_map( static fn( array $item ) => $item['rule'], $resolved );
+		return self::$customer_cache[ $cache_key ];
 	}
 
 	public static function calculate( ?float $list_price, ?object $rule ): array {

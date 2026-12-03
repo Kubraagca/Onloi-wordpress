@@ -411,7 +411,14 @@
     search?.addEventListener('input', () => { cardPage = 1; apply(); });
     categorySelect?.addEventListener('change', () => { cardPage = 1; apply(); });
     specialSelect?.addEventListener('change', () => { cardPage = 1; apply(); });
-    window.addEventListener('resize', apply);
+    let resizeFrame = 0;
+    window.addEventListener('resize', () => {
+      if (resizeFrame) return;
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        apply();
+      });
+    }, { passive: true });
     apply();
     updateSummary();
     if (elementorWidget?.dataset.summaryEmpty) root.querySelectorAll('[data-summary-items] p, [data-card-summary-items] p').forEach((item) => { item.textContent = elementorWidget.dataset.summaryEmpty; });

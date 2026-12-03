@@ -136,17 +136,6 @@ function onloi_fix_localhost_srcset( $sources ) {
 	return $sources;
 }
 
-add_action(
-	'template_redirect',
-	static function () {
-		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
-			return;
-		}
-		ob_start(
-			static function ( $html ) {
-				return onloi_fix_url_string( $html );
-			}
-		);
-	},
-	0
-);
+// Full-page rewriting is handled by the theme's single media output buffer.
+// Keeping a second buffer here made every frontend response scan its complete
+// HTML twice.

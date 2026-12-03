@@ -8,6 +8,8 @@ defined( 'ABSPATH' ) || exit;
  * Returned prices are informational only; the portal never performs checkout.
  */
 final class ProductCatalog {
+	private static $query_cache = array();
+
 	public static function all( ?object $customer = null, int $limit = 100, array $args = array() ): array {
 		return self::query( $customer, array_merge( array( 'limit' => $limit, 'orderby' => 'title', 'order' => 'ASC' ), $args ) );
 	}
@@ -105,10 +107,17 @@ final class ProductCatalog {
 		$requested_pricing_filter = $args['pricing_filter'] ?? 'all';
 		$pricing_filter = in_array( $requested_pricing_filter, array( 'all', 'defined' ), true ) ? $requested_pricing_filter : 'all';
 		$category = sanitize_title( (string) ( $args['category'] ?? '' ) );
+		$cache_key = md5( serialize( array( (int) ( $customer->id ?? 0 ), $limit, $orderby, $order, $filter, $pricing_filter, $category ) ) );
+		if ( isset( self::$query_cache[ $cache_key ] ) ) {
+			return self::$query_cache[ $cache_key ];
+		}
+		// Dashboard widgets only need a small visibility buffer. The full catalog
+		// still loads the complete allowed window because filtering is post-query.
+		$fetch_limit = 'marked_new' === $filter ? 200 : ( $limit <= 12 ? min( 200, max( 24, $limit * 4 ) ) : 200 );
 
 		$query_args = array(
 			'status'     => 'publish',
-			'limit'      => 200,
+			'limit'      => $fetch_limit,
 			'orderby'    => in_array( $orderby, array( 'date', 'modified', 'title', 'menu_order', 'rand' ), true ) ? $orderby : 'date',
 			'order'      => $order,
 			'visibility' => 'visible',
@@ -123,9 +132,9 @@ final class ProductCatalog {
 			$query_args['stock_status'] = 'instock';
 		}
 
-		$products = class_exists( 'WooCommerce' ) ? self::woocommerce_products( 200, $query_args ) : array();
+		$products = class_exists( 'WooCommerce' ) ? self::woocommerce_products( $fetch_limit, $query_args ) : array();
 		if ( ! $products ) {
-			$products = self::portal_products( 200, $query_args );
+			$products = self::portal_products( $fetch_limit, $query_args );
 		}
 		$products = apply_filters( 'onloi_b2b_product_catalog', $products, $customer, 200 );
 		$products = self::hydrate_products( $products, $customer, $pricing_filter );
@@ -134,7 +143,8 @@ final class ProductCatalog {
 			$products = array_values( array_filter( $products, static fn( object $product ): bool => ! empty( $product->new_product ) ) );
 		}
 
-		return array_slice( $products, 0, $limit );
+		self::$query_cache[ $cache_key ] = array_slice( $products, 0, $limit );
+		return self::$query_cache[ $cache_key ];
 	}
 
 	private static function hydrate_products( array $products, ?object $customer, string $pricing_filter = 'all' ): array {
